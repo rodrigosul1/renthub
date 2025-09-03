@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  RENTED
+  MAINTENANCE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  LATE
+}
+
+enum PaymentMethod {
+  CASH
+  PIX
+  BOLETO
+  CREDIT_CARD
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  email     String?
+  cpf       String? @unique
+  cnpj      String? @unique
+  leases    Lease[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Property {
+  id          String   @id @default(cuid())
+  title       String
+  address     String
+  description String?
+  valueBase   Float
+  status      PropertyStatus @default(AVAILABLE)
+  leases      Lease[]
+  media       Media[]        // fotos e vídeos do imóvel
+  review      String?        // vídeo de revisão (URL no storage)
+  reviewDate  DateTime?      // data da revisão
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Lease {
+  id            String   @id @default(cuid())
+  propertyId    String
+  tenantId      String
+  property      Property @relation(fields: [propertyId], references: [id])
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  startDate     DateTime
+  endDate       DateTime?
+  monthlyRent   Decimal
+  contractFile  String?   // URL para contrato digitalizado
+  payments      Payment[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  leaseId     String
+  lease       Lease    @relation(fields: [leaseId], references: [id])
+  dueDate     DateTime
+  amount      Float
+  status      PaymentStatus @default(PENDING)
+  method      PaymentMethod
+  paidAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Media {
+  id          String   @id @default(cuid())
+  propertyId  String?
+  property    Property? @relation(fields: [propertyId], references: [id])
+  url         String     // link do arquivo no storage
+  type        MediaType  // IMAGE ou VIDEO
+  createdAt   DateTime @default(now())
+}
+
+
+
